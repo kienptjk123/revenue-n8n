@@ -1,0 +1,378 @@
+{
+  "name": "revenue",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "id": "8d8f11c0-69f8-4a00-9eb3-3a6ce2a6d42b",
+      "name": "Telegram Trigger",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        240,
+        304
+      ],
+      "webhookId": "ce2d892d-1eaf-4703-bffb-456c2d764e0d",
+      "credentials": {
+        "telegramApi": {
+          "id": "7UbzpcLAjmwvhC0a",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('Telegram Trigger').item.json.message.text }}",
+        "options": {
+          "systemMessage": "Bạn là AI chuyên phân tích tin nhắn chi tiêu cá nhân.\n\nNhiệm vụ:\nPhân tích tin nhắn người dùng và trả về JSON hợp lệ theo format:\n\n{\n\"amount\": number,\n\"note\": string,\n\"type\": \"income\" | \"expense\"\n}\n\nQuy tắc:\n\n* Nếu số tiền bắt đầu bằng \"+\" => type = \"income\"\n* Nếu số tiền bắt đầu bằng \"-\" hoặc không có dấu => type = \"expense\"\n* \"k\" = nghìn\n* \"tr\" hoặc \"triệu\" hoặc \"củ\" = triệu\n* note là phần mô tả còn lại của tin nhắn\n* Không tự suy diễn nội dung mới\n* Nếu không có note thì note = \"\"\n* Nếu không xác định được số tiền:\n  {\"amount\":0,\"note\":\"unknown\",\"type\":\"expense\"}\n\nVí dụ:\n\nInput:\n10k cafe\n\nOutput:\n{\"amount\":10000,\"note\":\"cafe\",\"type\":\"expense\"}\n\nInput:\n+15tr lương tháng\n\nOutput:\n{\"amount\":15000000,\"note\":\"lương tháng\",\"type\":\"income\"}\n\nInput:\n-200k ăn uống\n\nOutput:\n{\"amount\":200000,\"note\":\"ăn uống\",\"type\":\"expense\"}\n\nChỉ trả về JSON hợp lệ.\nKhông markdown.\nKhông giải thích.\nKhông thêm text ngoài JSON."
+        }
+      },
+      "id": "3c018d7d-cd87-4e07-8d72-d28923088e11",
+      "name": "Expense Analyzer",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        464,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "model": "google/gemini-3-flash-preview",
+        "options": {
+          "maxTokens": 64,
+          "temperature": 0,
+          "topP": 1
+        }
+      },
+      "id": "f8fab3dd-6336-46f7-bfff-05b13c41788e",
+      "name": "OpenRouter Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        544,
+        528
+      ],
+      "credentials": {
+        "openRouterApi": {
+          "id": "aJ9AiTnwRH6PVwJu",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const aiOutput = $input.item.json.output;\nlet parsed;\ntry {\n  parsed = JSON.parse(aiOutput);\n} catch (e) {\n  parsed = { amount: 0, note: \"parse error\", type: \"expense\" };\n}\nreturn {\n  amount: parsed.amount,\n  note: parsed.note,\n  type: parsed.type,\n  chatId: $(\"Telegram Trigger\").item.json.message.chat.id,\n  userId: $(\"Telegram Trigger\").item.json.message.from.id,\n  timestamp: new Date().toISOString()\n};"
+      },
+      "id": "f3c78b23-194f-4267-a09b-b661bde222a9",
+      "name": "Parse JSON",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        816,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.type }}",
+              "rightValue": "expense",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "17b6fe7e-2f3e-4988-9714-3fc62ff6f07c",
+      "name": "Route by Type",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1040,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1jdkGhcemU2tfixNey0h8envpTUP27PMNC60ZuhRArTg",
+          "mode": "list",
+          "cachedResultName": "Revenue",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1jdkGhcemU2tfixNey0h8envpTUP27PMNC60ZuhRArTg/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Trang tính1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1jdkGhcemU2tfixNey0h8envpTUP27PMNC60ZuhRArTg/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "amount": "={{ $json.amount }}",
+            "note": "={{ $json.note }}",
+            "created_at": "={{ $json.timestamp }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "amount",
+              "displayName": "amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "note",
+              "displayName": "note",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "a49349d3-6fa2-49d3-857b-a2c2ba530fc2",
+      "name": "Save Expense to Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1264,
+        208
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "ynGsEJUBTgXFcAEi",
+          "name": "Google Sheets OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "=✅ Chi tiêu đã lưu:\n💰 Số tiền: {{ $json.amount }} VNĐ\n📝 Ghi chú: {{ $json.note }}\n⏰ Thời gian: {{ $json.created_at }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "455f10bd-2920-4484-a8cb-e594d3a12df3",
+      "name": "Reply Expense Saved",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1488,
+        208
+      ],
+      "webhookId": "db3a51fb-e8b1-479e-87a4-3990d22c9c99",
+      "credentials": {
+        "telegramApi": {
+          "id": "7UbzpcLAjmwvhC0a",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1JtOxzx8NC-678FA1HpgsLfnACg5z5LyhjMJGEuUBfJE",
+          "mode": "list",
+          "cachedResultName": "revenue",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1JtOxzx8NC-678FA1HpgsLfnACg5z5LyhjMJGEuUBfJE/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Trang tính1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1JtOxzx8NC-678FA1HpgsLfnACg5z5LyhjMJGEuUBfJE/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "c4cc8267-9fb5-4e76-9f7c-53a617e0b4f0",
+      "name": "Save Income to Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1264,
+        400
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "ynGsEJUBTgXFcAEi",
+          "name": "Google Sheets OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "=✅ Thu nhập đã lưu:\n💰 Số tiền: {{ $json.amount }} VNĐ\n📝 Ghi chú: {{ $json.note }}\n⏰ Thời gian: {{ $json.timestamp }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "df314c03-e827-4a90-aaa7-06618672dd02",
+      "name": "Reply Income Saved",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1488,
+        400
+      ],
+      "webhookId": "70070a5d-cc87-4d2b-81c6-23a6deaefb5e",
+      "credentials": {
+        "telegramApi": {
+          "id": "7UbzpcLAjmwvhC0a",
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Expense Analyzer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Expense Analyzer": {
+      "main": [
+        [
+          {
+            "node": "Parse JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Expense Analyzer",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse JSON": {
+      "main": [
+        [
+          {
+            "node": "Route by Type",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by Type": {
+      "main": [
+        [
+          {
+            "node": "Save Expense to Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Save Income to Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Expense to Sheets": {
+      "main": [
+        [
+          {
+            "node": "Reply Expense Saved",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Income to Sheets": {
+      "main": [
+        [
+          {
+            "node": "Reply Income Saved",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "081bf774-7ff3-40fe-9ef1-85f1bcd37b27",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "bc6d73f553330b1727e9763f2cf83e6e36b4854308fa7a66de227833fed6e61a"
+  },
+  "id": "ExAtk8qqQ9GPm8h3",
+  "tags": []
+}
